@@ -1,0 +1,69 @@
+{
+  "pretrain": {
+    "optimizer": "Adam",
+    "steps_per_layer": 400,
+    "final_layer_losses": [
+      0.00580878112875787
+    ],
+    "corruption": 0.1,
+    "lr": 0.001,
+    "l2": 0.001
+  },
+  "supervised": {
+    "loss": 0.0655639673019366,
+    "iterations": 1000,
+    "evaluations": 1700,
+    "converged": false,
+    "message": "Maximum number of iterations has been exceeded."
+  },
+  "dcae": {
+    "loss": 0.19588334272540148,
+    "iterations": 1000,
+    "evaluations": 1628,
+    "converged": false,
+    "message": "Maximum number of iterations has been exceeded."
+  },
+  "calibration_indices": [
+    76,
+    49,
+    30,
+    40,
+    22,
+    4,
+    68
+  ],
+  "test_indices": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31,
+    35,
+    39,
+    43,
+    47,
+    51,
+    55,
+    59,
+    63,
+    67,
+    71,
+    75,
+    79
+  ],
+  "y_scaler_mean": [
+    10.257366666666664,
+    3.499516666666666,
+    8.675833333333337,
+    64.68093333333333
+  ],
+  "y_scaler_scale": [
+    0.34097956765113585,
+    0.16681411727495432,
+    0.4981895946547081,
+    0.8305960483625934
+  ]
+}

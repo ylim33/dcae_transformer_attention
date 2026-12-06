@@ -1,0 +1,20 @@
+{
+  "pretrain": {
+    "optimizer": "Adam",
+    "steps_per_layer": 400,
+    "final_layer_losses": [
+      0.022515372497284945,
+      0.01676655239042371
+    ],
+    "corruption": 0.1,
+    "lr": 0.01,
+    "l2": 0.0
+  },
+  "supervised": {
+    "loss": 0.051674918606536085,
+    "iterations": 800,
+    "evaluations": 1322,
+    "converged": true,
+    "message": "Optimization terminated successfully."
+  }
+}

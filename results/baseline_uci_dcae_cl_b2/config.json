@@ -1,0 +1,36 @@
+{
+  "arguments": {
+    "data": "C:\\Users\\yaolima\\.gemini\\antigravity\\scratch\\TransDCAE_Paper\\repos\\ylim33_dcae\\ylim33-dcae_autoencoder_implementation-5ca49f9\\data\\UciData.mat",
+    "output": "C:\\Users\\yaolima\\.gemini\\antigravity\\scratch\\TransDCAE_Paper\\results\\baseline_uci_dcae_cl_b2",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "batches": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "budget": 2,
+    "steps": 1000,
+    "pretrain_steps": 400,
+    "fidelity": "modern",
+    "variant": "cl"
+  },
+  "python": "3.11.9",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "sklearn": "1.5.0-scipy-exact",
+  "device": "cpu",
+  "dtype": "float64"
+}

@@ -1,0 +1,25 @@
+{
+  "arguments": {
+    "data": "C:\\Users\\yaolima\\.gemini\\antigravity\\scratch\\TransDCAE_Paper\\repos\\ylim33_dcae\\ylim33-dcae_autoencoder_implementation-5ca49f9\\data\\cornData.mat",
+    "output": "C:\\Users\\yaolima\\.gemini\\antigravity\\scratch\\TransDCAE_Paper\\results\\baseline_corn_dcae_b7_allunlab",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "budget": 7,
+    "steps": 1000,
+    "pretrain_steps": 400,
+    "fidelity": "modern",
+    "x_scaling": "all-unlabelled"
+  },
+  "python": "3.11.9",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "sklearn": "1.5.0-scipy-exact",
+  "device": "cpu",
+  "dtype": "float64"
+}

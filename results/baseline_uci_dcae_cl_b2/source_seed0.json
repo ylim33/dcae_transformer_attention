@@ -1,0 +1,20 @@
+{
+  "pretrain": {
+    "optimizer": "Adam",
+    "steps_per_layer": 400,
+    "final_layer_losses": [
+      0.022838346921630684,
+      0.015077888615528421
+    ],
+    "corruption": 0.1,
+    "lr": 0.01,
+    "l2": 0.0
+  },
+  "supervised": {
+    "loss": 0.05193680513978802,
+    "iterations": 1000,
+    "evaluations": 1691,
+    "converged": false,
+    "message": "Maximum number of iterations has been exceeded."
+  }
+}

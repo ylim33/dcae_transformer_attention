@@ -1,0 +1,12 @@
+{
+  "uci_vs_dcae_b0_ttest_p": 1.2662729778854022e-06,
+  "uci_vs_dann_b0_ttest_p": 0.007355440468808566,
+  "uci_vs_cdanlc_b0_ttest_p": 0.04869641997536294,
+  "uci_b0_vs_dcae_b2_ttest_p": 0.0008151716107564077,
+  "uci_full_vs_wo_attention_ttest_p": 0.00057849389264267,
+  "uci_full_vs_wo_virtual_std_ttest_p": 0.0003410307437174181,
+  "corn_vs_dcae_b0_ttest_p": 4.3374740212815045e-07,
+  "corn_vs_dann_b0_ttest_p": 1.0980150993698617e-05,
+  "corn_trans_vs_wo_attention_ttest_p": 6.732466636581678e-05,
+  "corn_ind_vs_wo_attention_ttest_p": 5.58609073467061e-05
+}

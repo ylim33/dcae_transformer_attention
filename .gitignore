@@ -1,0 +1,23 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+
+# Downloaded external reference repositories
+repos/
+
+# Large regenerable binary checkpoints & visualization caches
+results/**/*.pt
+results/**/*.npz
+
+# Obsolete intermediate figure
+figures/fig5_attention_heatmaps.png
+figures/fig5_attention_heatmaps.pdf
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

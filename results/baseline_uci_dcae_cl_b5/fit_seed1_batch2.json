@@ -1,0 +1,7 @@
+{
+  "loss": 0.0190966520751182,
+  "iterations": 1000,
+  "evaluations": 1700,
+  "converged": false,
+  "message": "Maximum number of iterations has been exceeded."
+}
