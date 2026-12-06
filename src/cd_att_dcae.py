@@ -40,7 +40,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.multiclass import OneVsRestClassifier
 
-from dcae.data import load_uci, load_corn, corn_split
+from data_utils import load_uci, load_corn, corn_split
 
 torch.set_num_threads(1)
 
@@ -98,6 +98,8 @@ class CrossDomainMemoryAttention(nn.Module):
         if key_log_prior is not None:
             logits = logits + key_log_prior.view(1, 1, Nk)
         if mask_self and Nq == Nk:
+            if Nq < 2:
+                raise ValueError("LOO masked self-attention requires at least 2 samples (got Nq=1).")
             eye = torch.eye(Nq, dtype=torch.bool, device=h_q.device).unsqueeze(0)
             logits = logits.masked_fill(eye, -1e9)
         attn_avg = F.softmax(logits, dim=-1).mean(dim=0)  # (Nq, Nk)
@@ -370,6 +372,44 @@ def load_uci_ct(data_path: Path, budget: int = 10):
     return x_ct, labels, masks, raw, x_std
 
 
+def _fixed_cosine_kernel(
+    h_q: torch.Tensor,
+    h_k: torch.Tensor,
+    v_mat: torch.Tensor,
+    key_log_prior: torch.Tensor | None = None,
+    temp: float = 10.0,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Non-attention fixed-scale cosine kernel used ONLY for strictly fair isolated Attention ablation."""
+    sim = h_q @ h_k.T
+    logits = temp * sim
+    if key_log_prior is not None:
+        logits = logits + key_log_prior.view(1, -1)
+    attn = F.softmax(logits, dim=-1)
+    return attn @ v_mat, attn
+
+
+def _fixed_sparse_graph_prop(h_t: torch.Tensor, init_probs: torch.Tensor, alpha: float = 0.70, steps: int = 12) -> torch.Tensor:
+    """Non-attention fixed-cosine kNN graph propagation used ONLY for strictly fair isolated Attention ablation."""
+    Nt = len(h_t)
+    if Nt <= 4:
+        return init_probs
+    k_nn = int(np.clip(round(0.025 * Nt), 10, 45))
+    sim = h_t @ h_t.T
+    sim.fill_diagonal_(-1e9)
+    k = min(k_nn, Nt - 1)
+    top_v, top_i = torch.topk(sim, k=k, dim=-1)
+    W = torch.zeros_like(sim)
+    W.scatter_(1, top_i, F.softmax(top_v * 12.0, dim=-1))
+    W = 0.5 * (W + W.T)
+    deg_inv = 1.0 / W.sum(dim=-1, keepdim=True).sqrt().clamp_min(1e-8)
+    S = deg_inv * W * deg_inv.T
+    P = init_probs
+    for _ in range(steps):
+        P = alpha * (S @ P) + (1.0 - alpha) * init_probs
+        P = P / P.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+    return P
+
+
 def _fit_uci_single_view_round(
     Xs: np.ndarray,
     ys: np.ndarray,
@@ -379,6 +419,7 @@ def _fit_uci_single_view_round(
     epochs: int = 75,
     is_ray: bool = False,
     use_cross_attn: bool = True,
+    use_learned_attn: bool = True,
     use_csls: bool = True,
     use_proto: bool = True,
     use_target_self_attn: bool = True,
@@ -429,14 +470,18 @@ def _fit_uci_single_view_round(
         loss = loss_sup + loss_rec
 
         if use_cross_attn:
-            p_loo, attn_loo = model.cross_attn(hs, hs_clean, ys_oh, key_log_prior=key_log_prior, mask_self=True)
-            x_loo = attn_loo @ xs_t
-            rec_loo = 2.0 * F.mse_loss(F.normalize(x_loo, dim=-1), xs_t) if is_ray else 0.5 * F.smooth_l1_loss(x_loo, xs_t)
-            loss = loss + 0.8 * (F.nll_loss(p_loo.clamp_min(1e-8).log(), ys_t) + rec_loo)
+            if use_learned_attn:
+                p_loo, attn_loo = model.cross_attn(hs, hs_clean, ys_oh, key_log_prior=key_log_prior, mask_self=True)
+                x_loo = attn_loo @ xs_t
+                rec_loo = 2.0 * F.mse_loss(F.normalize(x_loo, dim=-1), xs_t) if is_ray else 0.5 * F.smooth_l1_loss(x_loo, xs_t)
+                loss = loss + 0.8 * (F.nll_loss(p_loo.clamp_min(1e-8).log(), ys_t) + rec_loo)
 
             if ep >= 18:
                 ramp = min(1.0, (ep - 18) / 28.0)
-                p_t2s, attn_t2s = model.cross_attn(ht, hs_clean.detach(), ys_oh, key_log_prior=key_log_prior, mask_self=False)
+                if use_learned_attn:
+                    p_t2s, attn_t2s = model.cross_attn(ht, hs_clean.detach(), ys_oh, key_log_prior=key_log_prior, mask_self=False)
+                else:
+                    p_t2s, attn_t2s = _fixed_cosine_kernel(ht, hs_clean.detach(), ys_oh, key_log_prior=key_log_prior)
                 h_bar = F.normalize(attn_t2s @ hs_clean.detach(), p=2, dim=-1)
                 ent = -(p_t2s * p_t2s.clamp_min(1e-8).log()).sum(dim=-1)
                 cert = (1.0 - ent / math.log(K_cls)).clamp(0.0, 1.0).detach()
@@ -448,7 +493,10 @@ def _fit_uci_single_view_round(
 
                 if w_al.sum() > 2.0:
                     cos_pull = ((1.0 - F.cosine_similarity(ht, h_bar.detach(), dim=-1)) * w_al).sum() / w_al.sum()
-                    _, attn_s2t = model.cross_attn(hs_clean.detach(), ht, ht, mask_self=False)
+                    if use_learned_attn:
+                        _, attn_s2t = model.cross_attn(hs_clean.detach(), ht, ht, mask_self=False)
+                    else:
+                        _, attn_s2t = _fixed_cosine_kernel(hs_clean.detach(), ht, ht)
                     p_cycle = (attn_s2t @ p_t2s).clamp_min(1e-8)
                     loss_cycle = F.nll_loss(p_cycle.log(), ys_t)
                     loss = loss + ramp * (0.9 * cos_pull + 0.35 * loss_cycle)
@@ -490,10 +538,16 @@ def _fit_uci_single_view_round(
         p_lr = F.softmax(torch.tensor(clf.decision_function(ht_f.numpy()), dtype=torch.float32) * 2.0, dim=-1)
 
         if use_cross_attn:
-            p_catt, attn_t2s_f = model.cross_attn(ht_f, hs_f, ys_oh, key_log_prior=key_log_prior, mask_self=False)
+            if use_learned_attn:
+                p_catt, attn_t2s_f = model.cross_attn(ht_f, hs_f, ys_oh, key_log_prior=key_log_prior, mask_self=False)
+            else:
+                p_catt, attn_t2s_f = _fixed_cosine_kernel(ht_f, hs_f, ys_oh, key_log_prior=key_log_prior)
             p0 = 0.30 * p_lr + 0.25 * p_mlp + 0.45 * p_catt
             if use_target_self_attn:
-                p_fin = model.cross_attn.sparse_target_self_attention(ht_f, p0, k_nn=None, alpha=0.70, steps=12)
+                if use_learned_attn:
+                    p_fin = model.cross_attn.sparse_target_self_attention(ht_f, p0, k_nn=None, alpha=0.70, steps=12)
+                else:
+                    p_fin = _fixed_sparse_graph_prop(ht_f, p0, alpha=0.70, steps=12)
             else:
                 p_fin = p0
             attn_np = attn_t2s_f.numpy()
@@ -514,6 +568,7 @@ def train_eval_uci_cd_att_dcae(
     n_rounds: int = 3,
     use_zgate: bool = True,
     use_cross_attn: bool = True,
+    use_learned_attn: bool = True,
     use_csls: bool = True,
     use_proto: bool = True,
     use_target_self_attn: bool = True,
@@ -522,7 +577,18 @@ def train_eval_uci_cd_att_dcae(
     return_extras: bool = False,
 ):
     """Train & evaluate Dual-View Virtual-Standard Self-Calibrating CD-AttDCAE on UCI E-Nose (B=0)."""
+    raw_s = np.asarray(raw_s, dtype=np.float64)
+    raw_t = np.asarray(raw_t, dtype=np.float64)
+    ys = np.asarray(ys, dtype=np.int64).ravel()
+    if raw_s.ndim != 2 or raw_t.ndim != 2 or raw_s.shape[1] != raw_t.shape[1]:
+        raise ValueError(f"Mismatched feature dimensions: raw_s={raw_s.shape}, raw_t={raw_t.shape}")
+    if len(raw_s) != len(ys) or len(raw_s) < 2 or len(raw_t) < 2:
+        raise ValueError(f"Invalid sample counts: Ns={len(raw_s)}, len(ys)={len(ys)}, Nt={len(raw_t)}")
+    if not (np.all(np.isfinite(raw_s)) and np.all(np.isfinite(raw_t))):
+        raise ValueError("Input features contain NaN or Inf.")
     K_cls = int(ys.max()) + 1
+    if len(np.unique(ys)) < 2:
+        raise ValueError("Source labels must contain at least 2 distinct classes.")
     xs_a, xt_a_init, xs_r, xt_r_init, z_drift, w_align = prep_uci_dual_views(raw_s, raw_t, use_zgate=use_zgate)
 
     if not use_cross_attn:
@@ -537,14 +603,14 @@ def train_eval_uci_cd_att_dcae(
         if view_mode in ('dual', 'amplitude'):
             pa, attn_a, hs_a, ht_a = _fit_uci_single_view_round(
                 xs_a, ys, xt_a_curr, seed=seed + r * 17, n_heads=n_heads, epochs=epochs,
-                is_ray=False, use_cross_attn=use_cross_attn, use_csls=use_csls,
-                use_proto=use_proto, use_target_self_attn=use_target_self_attn,
+                is_ray=False, use_cross_attn=use_cross_attn, use_learned_attn=use_learned_attn,
+                use_csls=use_csls, use_proto=use_proto, use_target_self_attn=use_target_self_attn,
             )
         if view_mode in ('dual', 'ray'):
             pr, attn_r, hs_r, ht_r = _fit_uci_single_view_round(
                 xs_r, ys, xt_r_curr, seed=seed + r * 17 + 5, n_heads=n_heads, epochs=epochs,
-                is_ray=True, use_cross_attn=use_cross_attn, use_csls=use_csls,
-                use_proto=use_proto, use_target_self_attn=use_target_self_attn,
+                is_ray=True, use_cross_attn=use_cross_attn, use_learned_attn=use_learned_attn,
+                use_csls=use_csls, use_proto=use_proto, use_target_self_attn=use_target_self_attn,
             )
 
         if view_mode == 'dual':

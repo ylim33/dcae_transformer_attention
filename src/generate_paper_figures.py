@@ -59,11 +59,11 @@ def pca_2d(X: np.ndarray) -> np.ndarray:
 
 
 def main():
-    root = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+    root = Path(__file__).resolve().parent.parent
     suite_dir = root / 'results/paper_suite'
     uda_dir = root / 'results/uda_baselines'
     fig_dir = root / 'figures'
-    artifact_dir = Path(r'C:\Users\yaolima\.gemini\antigravity\brain\793ef6e6-3088-4348-ad95-3cd135a82b66')
+    artifact_dir = Path.home() / '.gemini/antigravity/brain/793ef6e6-3088-4348-ad95-3cd135a82b66'
 
     uci_abl = json.loads((suite_dir / 'uci_5seed_ablations.json').read_text(encoding='utf-8'))
     uci_bud = json.loads((suite_dir / 'uci_5seed_budgets.json').read_text(encoding='utf-8'))
@@ -179,8 +179,10 @@ def main():
         sub_ax.plot([lo, hi], [lo, hi], 'k--', lw=1.0, alpha=0.6)
         sub_ax.scatter(yt_p, yp_mp5, s=18, alpha=0.78, color='#0072B2', label='mp5')
         sub_ax.scatter(yt_p, yp_mp6, s=18, alpha=0.78, color='#D55E00', marker='^', label='mp6')
-        r2 = 1.0 - np.sum((0.5 * (yp_mp5 + yp_mp6) - yt_p) ** 2) / np.sum((yt_p - yt_p.mean()) ** 2)
-        rmse_p = np.sqrt(0.5 * (np.mean((yp_mp5 - yt_p) ** 2) + np.mean((yp_mp6 - yt_p) ** 2)))
+        y_true_both = np.concatenate([yt_p, yt_p])
+        y_pred_both = np.concatenate([yp_mp5, yp_mp6])
+        r2 = 1.0 - np.sum((y_pred_both - y_true_both) ** 2) / np.sum((y_true_both - y_true_both.mean()) ** 2)
+        rmse_p = float(np.sqrt(np.mean((y_pred_both - y_true_both) ** 2)))
         sub_ax.set_title(f'{prop_names[p_idx]} ($R^2$={r2:.3f})', fontsize=9.2)
         sub_ax.text(0.05, 0.83, f'RMSE={rmse_p:.3f}', transform=sub_ax.transAxes, fontsize=7.8,
                     bbox=dict(boxstyle='round,pad=0.2', facecolor='white', alpha=0.82, edgecolor='#CCCCCC'))

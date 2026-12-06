@@ -56,9 +56,15 @@ class LogisticRegression:
 
     def fit(self, X, y):
         X = np.asarray(X, dtype=np.float64)
-        y = np.asarray(y)
+        y = np.asarray(y).ravel()
+        if X.ndim != 2 or len(X) != len(y):
+            raise ValueError(f"Invalid X/y shapes for LogisticRegression: X={X.shape}, y={y.shape}")
+        if not np.all(np.isfinite(X)):
+            raise ValueError("Input X contains NaN or Inf.")
         self.classes_ = np.unique(y)
-        if len(self.classes_) != 2:
+        if len(self.classes_) < 2:
+            raise ValueError(f"This solver needs samples of at least 2 classes in the data, but got {len(self.classes_)}.")
+        if len(self.classes_) > 2:
             # Fallback OvR if called directly on multiclass
             from .multiclass import OneVsRestClassifier
             self._ovr = OneVsRestClassifier(

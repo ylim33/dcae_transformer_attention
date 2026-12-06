@@ -9,8 +9,7 @@ import torch
 from sklearn.linear_model import Ridge
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 
-from dcae.inference import load_bundle
-from dcae.data import load_corn, corn_split
+from data_utils import load_corn, corn_split
 from prompt_att_dcae import manifold_graph_propagation
 from cd_att_dcae import (
     load_uci_ct,
@@ -18,8 +17,13 @@ from cd_att_dcae import (
     train_eval_corn_fold_cd_att_dcae,
 )
 
+try:
+    from dcae.inference import load_bundle
+except ImportError:
+    load_bundle = None
+
 torch.set_num_threads(1)
-ROOT = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+ROOT = Path(__file__).resolve().parent.parent
 SEEDS = [0, 1, 2, 3, 4]
 
 

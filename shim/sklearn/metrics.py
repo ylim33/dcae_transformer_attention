@@ -1,15 +1,26 @@
 import numpy as np
 
 
+def _validate_1d_pair(y_true, y_pred):
+    yt = np.asarray(y_true)
+    yp = np.asarray(y_pred)
+    if yt.ndim != 1 or yp.ndim != 1:
+        yt = yt.ravel()
+        yp = yp.ravel()
+    if yt.shape != yp.shape:
+        raise ValueError(f"Found input variables with inconsistent numbers of samples: {yt.shape} vs {yp.shape}")
+    if len(yt) == 0:
+        raise ValueError("Cannot compute metric on empty arrays.")
+    return yt, yp
+
+
 def accuracy_score(y_true, y_pred):
-    y_true = np.asarray(y_true)
-    y_pred = np.asarray(y_pred)
+    y_true, y_pred = _validate_1d_pair(y_true, y_pred)
     return float(np.mean(y_true == y_pred))
 
 
 def confusion_matrix(y_true, y_pred, labels=None):
-    y_true = np.asarray(y_true)
-    y_pred = np.asarray(y_pred)
+    y_true, y_pred = _validate_1d_pair(y_true, y_pred)
     if labels is None:
         labels = np.unique(np.concatenate([y_true, y_pred]))
     labels = np.asarray(labels)

@@ -1,16 +1,21 @@
-"""Unit test suite for CD-AttDCAE (Unified Cross-Domain Attention Autoencoder)."""
+"""Unit & defensive test suite for CD-AttDCAE (100% self-contained, zero hardcoded paths)."""
 import unittest
 from pathlib import Path
 import numpy as np
 import torch
 
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score
+
 from cd_att_dcae import (
     CrossDomainMemoryAttention,
-    CDAttDCAE_UCI,
     calibrate_source_zscore_gate,
     compute_corn_subspace_bridge,
     load_uci_ct,
+    train_eval_uci_cd_att_dcae,
 )
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 class CDAttDCAETests(unittest.TestCase):
@@ -28,12 +33,42 @@ class CDAttDCAETests(unittest.TestCase):
         self.assertTrue(torch.allclose(torch.diag(A), torch.zeros(10), atol=1e-6))
         self.assertTrue(torch.allclose(A.sum(dim=-1), torch.ones(10), atol=1e-5))
 
+    def test_single_sample_loo_raises(self):
+        """Verify N=1 LOO masked self-attention raises ValueError instead of self-attending."""
+        attn = CrossDomainMemoryAttention(d_in=16, n_heads=2, d_head=8)
+        h = torch.randn(1, 16)
+        v = torch.ones(1, 4)
+        with self.assertRaises(ValueError):
+            attn(h, h, v, mask_self=True)
+
+    def test_single_class_logistic_regression_raises(self):
+        """Verify single-class LogisticRegression raises ValueError instead of recursing."""
+        X = np.random.randn(20, 8)
+        y = np.zeros(20, dtype=np.int64)
+        with self.assertRaises(ValueError):
+            LogisticRegression().fit(X, y)
+
+    def test_metrics_length_mismatch_raises(self):
+        """Verify accuracy_score and f1_score reject mismatched lengths instead of broadcasting."""
+        with self.assertRaises(ValueError):
+            accuracy_score([0, 1, 0], [0, 1])
+        with self.assertRaises(ValueError):
+            f1_score([0, 1, 0], [0])
+
+    def test_uci_trainer_rejects_nan_inputs(self):
+        """Verify trainer validates finite inputs before fitting."""
+        xs = np.random.randn(20, 128)
+        ys = np.arange(20) % 2
+        xt = np.random.randn(20, 128)
+        xt[0, 0] = np.nan
+        with self.assertRaises(ValueError):
+            train_eval_uci_cd_att_dcae(xs, ys, xt, epochs=2, n_rounds=1)
+
     def test_source_zscore_gate_is_label_shift_invariant(self):
         """Verify parameter-free source z-score gate yields w_align=0 under pure label shift."""
         Xs = np.random.randn(240, 128)
         Xs /= np.linalg.norm(Xs, axis=1, keepdims=True)
         ys = np.arange(240) % 6
-        # Target contains ONLY Gas 0 (missing 5/6 classes!) with negligible sensor noise
         Xt_skewed = Xs[ys == 0] + np.random.randn(40, 128) * 0.005
         Xt_skewed /= np.linalg.norm(Xt_skewed, axis=1, keepdims=True)
         _, z_drift, w_align = calibrate_source_zscore_gate(Xs, Xt_skewed)
@@ -49,8 +84,7 @@ class CDAttDCAETests(unittest.TestCase):
         self.assertEqual(out.shape, (60, 700))
 
     def test_uci_loader_unit_rays_and_no_leakage(self):
-        root = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
-        x_ct, labels, masks, _, _ = load_uci_ct(root / 'data/UciData.mat', budget=10)
+        x_ct, labels, masks, _, _ = load_uci_ct(REPO_ROOT / 'data/UciData.mat', budget=10)
         self.assertEqual(len(x_ct), 10)
         self.assertEqual(x_ct[0].shape, (445, 128))
         np.testing.assert_allclose(np.linalg.norm(x_ct[0], axis=1), np.ones(445), atol=1e-4)
