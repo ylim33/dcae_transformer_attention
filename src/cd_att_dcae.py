@@ -193,15 +193,20 @@ def _shrinkage_coral(Xs: np.ndarray, Xt: np.ndarray, shrink: float) -> np.ndarra
     return (Xt_c @ Ct_inv_sqrt @ Cs_sqrt) + ms
 
 
-def _sensor_block_coral(Xs: np.ndarray, Xt: np.ndarray, shrink: float) -> np.ndarray:
+def _sensor_block_coral(Xs: np.ndarray, Xt: np.ndarray, shrink: float, n_sensors: int = 16, d_per_sensor: int = 8) -> np.ndarray:
+    d = Xs.shape[1]
+    if n_sensors * d_per_sensor != d:
+        return _shrinkage_coral(Xs, Xt, shrink=shrink)
     Xt_out = np.zeros_like(Xt)
-    for s in range(16):
-        sl = slice(s * 8, (s + 1) * 8)
+    for s in range(n_sensors):
+        sl = slice(s * d_per_sensor, (s + 1) * d_per_sensor)
         Xt_out[:, sl] = _shrinkage_coral(Xs[:, sl], Xt[:, sl], shrink=shrink)
     return Xt_out
 
 
-def calibrate_source_zscore_gate(Xs: np.ndarray, Xt: np.ndarray) -> tuple[np.ndarray, float, float]:
+def calibrate_source_zscore_gate(
+    Xs: np.ndarray, Xt: np.ndarray, n_sensors: int = 16, d_per_sensor: int = 8
+) -> tuple[np.ndarray, float, float]:
     """Parameter-free Source LOO 2.5-sigma Statistical Drift Gate + Multi-Scale Shrinkage CORAL."""
     sim_ss = Xs @ Xs.T
     np.fill_diagonal(sim_ss, -1.0)
@@ -216,13 +221,15 @@ def calibrate_source_zscore_gate(Xs: np.ndarray, Xt: np.ndarray) -> tuple[np.nda
     sh_g = float(np.clip(64.0 / (64.0 + len(Xt)), 0.02, 0.40))
     sh_b = float(np.clip(8.0 / (8.0 + len(Xt)), 0.04, 0.25))
     Xt_glob = _shrinkage_coral(Xs, Xt, shrink=sh_g)
-    Xt_blk = _sensor_block_coral(Xs, Xt, shrink=sh_b)
+    Xt_blk = _sensor_block_coral(Xs, Xt, shrink=sh_b, n_sensors=n_sensors, d_per_sensor=d_per_sensor)
     Xt_cal = (1.0 - w_align) * Xt + w_align * (0.65 * Xt_glob + 0.35 * Xt_blk)
     Xt_cal /= (np.linalg.norm(Xt_cal, axis=1, keepdims=True) + 1e-6)
     return Xt_cal, z_drift, w_align
 
 
-def prep_uci_dual_views(raw_s: np.ndarray, raw_t: np.ndarray, use_zgate: bool = True):
+def prep_uci_dual_views(
+    raw_s: np.ndarray, raw_t: np.ndarray, use_zgate: bool = True, n_sensors: int = 16, d_per_sensor: int = 8
+):
     """Leakage-free Dual-View E-Nose Representation (Amplitude arcsinh + Directional Clifford-Tuma Ray)."""
     # View A: Amplitude-preserving arcsinh
     a, b = np.arcsinh(raw_s), np.arcsinh(raw_t)
@@ -231,7 +238,7 @@ def prep_uci_dual_views(raw_s: np.ndarray, raw_t: np.ndarray, use_zgate: bool = 
     xt_a_src = np.clip((b - mu_a) / sd_a, -10.0, 10.0)
     xt_a_adabn = np.clip((b - b.mean(0, keepdims=True)) / (b.std(0, keepdims=True) + 1e-6), -10.0, 10.0)
     sh_b = float(np.clip(8.0 / (8.0 + len(raw_t)), 0.04, 0.25))
-    xt_a_blk = np.clip(_sensor_block_coral(xs_a, xt_a_adabn, shrink=sh_b), -10.0, 10.0)
+    xt_a_blk = np.clip(_sensor_block_coral(xs_a, xt_a_adabn, shrink=sh_b, n_sensors=n_sensors, d_per_sensor=d_per_sensor), -10.0, 10.0)
 
     # View B: Directional Clifford-Tuma signed-log unit ray
     ls = np.sign(raw_s) * np.log1p(np.abs(raw_s))
@@ -242,7 +249,7 @@ def prep_uci_dual_views(raw_s: np.ndarray, raw_t: np.ndarray, use_zgate: bool = 
     xt_r = zt / (np.linalg.norm(zt, axis=1, keepdims=True) + 1e-6)
 
     if use_zgate:
-        xt_r_init, z_drift, w_align = calibrate_source_zscore_gate(xs_r, xt_r)
+        xt_r_init, z_drift, w_align = calibrate_source_zscore_gate(xs_r, xt_r, n_sensors=n_sensors, d_per_sensor=d_per_sensor)
         w_a = float(np.clip((z_drift - 1.5) / 2.5, 0.25, 1.0))
         xt_a_init = (1.0 - w_a) * xt_a_src + w_a * (0.5 * xt_a_adabn + 0.5 * xt_a_blk)
     else:
@@ -377,13 +384,27 @@ def _fixed_cosine_kernel(
     h_k: torch.Tensor,
     v_mat: torch.Tensor,
     key_log_prior: torch.Tensor | None = None,
+    mask_self: bool = False,
+    csls_k_w: float = 0.0,
     temp: float = 10.0,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Non-attention fixed-scale cosine kernel used ONLY for strictly fair isolated Attention ablation."""
+    """Non-attention fixed-scale cosine kernel supporting LOO masking & CSLS for zero-confounder 2x2 ablation."""
+    Nq, Nk = len(h_q), len(h_k)
     sim = h_q @ h_k.T
-    logits = temp * sim
+    if csls_k_w > 0.0 and not mask_self and Nq >= 16 and Nk >= 16:
+        with torch.no_grad():
+            r_q = torch.topk(sim, k=min(15, Nk), dim=-1).values.mean(dim=-1, keepdim=True)
+            r_k = torch.topk(sim, k=min(15, Nq), dim=-2).values.mean(dim=-2, keepdim=True)
+        logits = temp * (sim - csls_k_w * r_k - 0.25 * r_q)
+    else:
+        logits = temp * sim
     if key_log_prior is not None:
         logits = logits + key_log_prior.view(1, -1)
+    if mask_self and Nq == Nk:
+        if Nq < 2:
+            raise ValueError("LOO masked kernel requires at least 2 samples.")
+        eye = torch.eye(Nq, dtype=torch.bool, device=h_q.device)
+        logits = logits.masked_fill(eye, -1e9)
     attn = F.softmax(logits, dim=-1)
     return attn @ v_mat, attn
 
@@ -472,16 +493,20 @@ def _fit_uci_single_view_round(
         if use_cross_attn:
             if use_learned_attn:
                 p_loo, attn_loo = model.cross_attn(hs, hs_clean, ys_oh, key_log_prior=key_log_prior, mask_self=True)
-                x_loo = attn_loo @ xs_t
-                rec_loo = 2.0 * F.mse_loss(F.normalize(x_loo, dim=-1), xs_t) if is_ray else 0.5 * F.smooth_l1_loss(x_loo, xs_t)
-                loss = loss + 0.8 * (F.nll_loss(p_loo.clamp_min(1e-8).log(), ys_t) + rec_loo)
+            else:
+                p_loo, attn_loo = _fixed_cosine_kernel(hs, hs_clean, ys_oh, key_log_prior=key_log_prior, mask_self=True)
+            x_loo = attn_loo @ xs_t
+            rec_loo = 2.0 * F.mse_loss(F.normalize(x_loo, dim=-1), xs_t) if is_ray else 0.5 * F.smooth_l1_loss(x_loo, xs_t)
+            loss = loss + 0.8 * (F.nll_loss(p_loo.clamp_min(1e-8).log(), ys_t) + rec_loo)
 
             if ep >= 18:
                 ramp = min(1.0, (ep - 18) / 28.0)
                 if use_learned_attn:
                     p_t2s, attn_t2s = model.cross_attn(ht, hs_clean.detach(), ys_oh, key_log_prior=key_log_prior, mask_self=False)
                 else:
-                    p_t2s, attn_t2s = _fixed_cosine_kernel(ht, hs_clean.detach(), ys_oh, key_log_prior=key_log_prior)
+                    p_t2s, attn_t2s = _fixed_cosine_kernel(
+                        ht, hs_clean.detach(), ys_oh, key_log_prior=key_log_prior, mask_self=False, csls_k_w=csls_k_w
+                    )
                 h_bar = F.normalize(attn_t2s @ hs_clean.detach(), p=2, dim=-1)
                 ent = -(p_t2s * p_t2s.clamp_min(1e-8).log()).sum(dim=-1)
                 cert = (1.0 - ent / math.log(K_cls)).clamp(0.0, 1.0).detach()
@@ -496,7 +521,7 @@ def _fit_uci_single_view_round(
                     if use_learned_attn:
                         _, attn_s2t = model.cross_attn(hs_clean.detach(), ht, ht, mask_self=False)
                     else:
-                        _, attn_s2t = _fixed_cosine_kernel(hs_clean.detach(), ht, ht)
+                        _, attn_s2t = _fixed_cosine_kernel(hs_clean.detach(), ht, ht, mask_self=False, csls_k_w=csls_k_w)
                     p_cycle = (attn_s2t @ p_t2s).clamp_min(1e-8)
                     loss_cycle = F.nll_loss(p_cycle.log(), ys_t)
                     loss = loss + ramp * (0.9 * cos_pull + 0.35 * loss_cycle)
@@ -541,7 +566,9 @@ def _fit_uci_single_view_round(
             if use_learned_attn:
                 p_catt, attn_t2s_f = model.cross_attn(ht_f, hs_f, ys_oh, key_log_prior=key_log_prior, mask_self=False)
             else:
-                p_catt, attn_t2s_f = _fixed_cosine_kernel(ht_f, hs_f, ys_oh, key_log_prior=key_log_prior)
+                p_catt, attn_t2s_f = _fixed_cosine_kernel(
+                    ht_f, hs_f, ys_oh, key_log_prior=key_log_prior, mask_self=False, csls_k_w=csls_k_w
+                )
             p0 = 0.30 * p_lr + 0.25 * p_mlp + 0.45 * p_catt
             if use_target_self_attn:
                 if use_learned_attn:
@@ -574,9 +601,11 @@ def train_eval_uci_cd_att_dcae(
     use_target_self_attn: bool = True,
     use_gentle_bal: bool = True,
     view_mode: str = 'dual',
+    n_sensors: int = 16,
+    d_per_sensor: int = 8,
     return_extras: bool = False,
 ):
-    """Train & evaluate Dual-View Virtual-Standard Self-Calibrating CD-AttDCAE on UCI E-Nose (B=0)."""
+    """Train & evaluate Dual-View Virtual-Standard Self-Calibrating CD-AttDCAE on E-Nose (B=0)."""
     raw_s = np.asarray(raw_s, dtype=np.float64)
     raw_t = np.asarray(raw_t, dtype=np.float64)
     ys = np.asarray(ys, dtype=np.int64).ravel()
@@ -589,7 +618,9 @@ def train_eval_uci_cd_att_dcae(
     K_cls = int(ys.max()) + 1
     if len(np.unique(ys)) < 2:
         raise ValueError("Source labels must contain at least 2 distinct classes.")
-    xs_a, xt_a_init, xs_r, xt_r_init, z_drift, w_align = prep_uci_dual_views(raw_s, raw_t, use_zgate=use_zgate)
+    xs_a, xt_a_init, xs_r, xt_r_init, z_drift, w_align = prep_uci_dual_views(
+        raw_s, raw_t, use_zgate=use_zgate, n_sensors=n_sensors, d_per_sensor=d_per_sensor
+    )
 
     if not use_cross_attn:
         n_rounds = 1
