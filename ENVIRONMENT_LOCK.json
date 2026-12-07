@@ -1,0 +1,20 @@
+{
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "matplotlib": "3.11.2",
+  "data_sha256": {
+    "data/UciData.mat": "e1fa14291573fc5f547f54c59661e9f61e52a7fcd19259c18cf4bdec3178d657",
+    "data/cornData.mat": "b34ffc226ae8b20726594ae20172554ed5b0bdf5aa005a049d951180b5126cad",
+    "data/st_54d_features.csv": "c906cb4768a5e157ee9de32fd638ce86674350033118aebb1165de95d0596ccf"
+  },
+  "core_code_sha256": {
+    "src/cd_att_dcae.py": "904d39a2de574f0d4eab63d670c2d9d8b8269f66c2b107231b98dfc93ddf2e0e",
+    "src/data_utils.py": "f00681e976a2beac17de9eaa2378f9caf33412b94e17408f4c068c2ca37856fa",
+    "src/run_cd_att_dcae_suite.py": "a97fa09642e40c5f95cdfe42b695ae25382e2a0b550c2464d92e790133f733be",
+    "src/run_factorial_and_st54d.py": "55b4de6f2f88b81408c9deadf0cb8dd58901539e07b3efd79f521c02ac943f4a",
+    "src/run_rigor_verification.py": "63d2b369f747341f8b83993e9d6b78224b368553c44a8c269d1440ecd2bf60e4"
+  }
+}

@@ -10,17 +10,13 @@ from sklearn.linear_model import Ridge
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 
 from data_utils import load_corn, corn_split
+from paired_dcae import get_or_train_uci_bundle, get_or_train_corn_bundle
 from prompt_att_dcae import manifold_graph_propagation
 from cd_att_dcae import (
     load_uci_ct,
     train_eval_uci_cd_att_dcae,
     train_eval_corn_fold_cd_att_dcae,
 )
-
-try:
-    from dcae.inference import load_bundle
-except ImportError:
-    load_bundle = None
 
 torch.set_num_threads(1)
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,7 +84,9 @@ def eval_uci_budgets(full_cache, raw, y_list, budget: int):
             yt = y_list[batch - 1]
             mask = masks_B[batch - 2]
 
-            model, bundle = load_bundle(ckpt_dir / f'seed{seed}_batch{batch}.pt')
+            model, bundle = get_or_train_uci_bundle(
+                ckpt_dir / f'seed{seed}_batch{batch}.pt', ROOT / 'data/UciData.mat', budget, seed, batch
+            )
             with torch.inference_mode():
                 x_t = torch.as_tensor(raw[batch - 1], dtype=torch.float64)
                 x_s = (x_t - bundle['feature_mean']) / bundle['feature_scale'] / bundle['divider']
@@ -130,7 +128,9 @@ def eval_corn_budgets(corn_cache, raw, targets, tr_idx, budget: int):
             train, test, _ = corn_split(tr_idx, fold, budget=budget)
             p_unsup, zm_att, zt_att_list = corn_cache[(seed, fold)]
             for d_i, dev in enumerate([1, 2]):
-                model, bundle = load_bundle(ckpt_dir / f'seed{seed}_fold{fold}_device{dev}.pt')
+                model, bundle = get_or_train_corn_bundle(
+                    ckpt_dir / f'seed{seed}_fold{fold}_device{dev}.pt', raw, targets, tr_idx, budget, seed, fold, dev
+                )
                 with torch.inference_mode():
                     xm_s = (torch.as_tensor(raw[0][train], dtype=torch.float64) - bundle['feature_mean']) / bundle['feature_scale'] / bundle['divider']
                     dm = torch.tensor([1.0, 0.0, 0.0], dtype=torch.float64).repeat(len(xm_s), 1)
