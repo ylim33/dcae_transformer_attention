@@ -28,7 +28,7 @@ def spherical_procrustes_step(Xs, ys, Xt_init, probs, shrink_id=25.0):
 
 
 if __name__ == '__main__':
-    u = sio.loadmat(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper\data\UciData.mat')
+    u = sio.loadmat(r'.\data\UciData.mat')
     raw = list(u['data'][0])
     y = [a.ravel().astype(int) - 1 for a in u['label'][0]]
 

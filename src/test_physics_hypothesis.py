@@ -45,7 +45,7 @@ def feat_transform(x_np):
 
 
 if __name__ == '__main__':
-    x, y, _, _, _, _ = load_uci(Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper\data\UciData.mat'))
+    x, y, _, _, _, _ = load_uci(Path(r'.\data\UciData.mat'))
     F_all = [feat_transform(v.numpy()) for v in x]
     K = 6
 

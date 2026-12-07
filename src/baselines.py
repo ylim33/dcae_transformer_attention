@@ -22,9 +22,8 @@ from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.multiclass import OneVsRestClassifier
 from sklearn.metrics import accuracy_score
 
-from dcae.models import StackedAutoencoder
-from dcae.training import pretrain, fine_tune
-from dcae.data import load_uci, load_corn, corn_split, as_tensor
+from paired_dcae import StackedAutoencoder, pretrain_sae as pretrain, fine_tune_sae as fine_tune
+from data_utils import load_uci, load_corn, corn_split, as_tensor
 
 
 # ---------------------------------------------------------------------------
@@ -367,7 +366,7 @@ def run_corn_baselines(data_path: Path, out_dir: Path, seeds=(0, 1, 2, 3, 4), x_
 
 
 if __name__ == '__main__':
-    root = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+    root = Path(__file__).resolve().parent.parent
     run_corn_baselines(root / 'data/cornData.mat', root / 'results/uda_baselines', x_scaling='source-train')
     run_corn_baselines(root / 'data/cornData.mat', root / 'results/uda_baselines', x_scaling='all-unlabelled')
     run_uci_baselines(root / 'data/UciData.mat', root / 'results/uda_baselines')

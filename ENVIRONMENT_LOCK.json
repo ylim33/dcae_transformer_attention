@@ -5,6 +5,10 @@
   "numpy": "2.4.6",
   "scipy": "1.17.1",
   "matplotlib": "3.11.2",
+  "pythonpath_required": [
+    "shim",
+    "src"
+  ],
   "data_sha256": {
     "data/UciData.mat": "e1fa14291573fc5f547f54c59661e9f61e52a7fcd19259c18cf4bdec3178d657",
     "data/cornData.mat": "b34ffc226ae8b20726594ae20172554ed5b0bdf5aa005a049d951180b5126cad",
@@ -12,9 +16,24 @@
   },
   "core_code_sha256": {
     "src/cd_att_dcae.py": "904d39a2de574f0d4eab63d670c2d9d8b8269f66c2b107231b98dfc93ddf2e0e",
-    "src/data_utils.py": "f00681e976a2beac17de9eaa2378f9caf33412b94e17408f4c068c2ca37856fa",
-    "src/run_cd_att_dcae_suite.py": "a97fa09642e40c5f95cdfe42b695ae25382e2a0b550c2464d92e790133f733be",
-    "src/run_factorial_and_st54d.py": "55b4de6f2f88b81408c9deadf0cb8dd58901539e07b3efd79f521c02ac943f4a",
-    "src/run_rigor_verification.py": "63d2b369f747341f8b83993e9d6b78224b368553c44a8c269d1440ecd2bf60e4"
+    "src/data_utils.py": "1c46dad4d7e44be38f3df8ebc4d826805753bd543ec839dd7617c5d6664b0092",
+    "src/paired_dcae.py": "cd287ff758cafe0752e08d118fcaaa039674bc540cb83853321ebca1b29610dc",
+    "src/prompt_att_dcae.py": "02c09644a9a2176b7218248dbcb6f8a65d0ffd5a163e6adbe2bd12e5c2d04da5",
+    "src/baselines.py": "df93fa14f3de1d52c7e7d9fd0a301c8eaf5a1d1e61d14f6adb08a11c7b655d5e",
+    "src/run_cd_att_dcae_suite.py": "743fafe166d4436dd0721a460c095ee917f65ac3da7eddf6facc54eb32149520",
+    "src/run_factorial_and_st54d.py": "068a587dbc474c6b5b7ef47121bcc50968dd8c03948f06833aa46aac9eb8bb71",
+    "src/run_rigor_verification.py": "8bb20ad264e9967afb633883506d24ede44fb941b69a6660d969f857baf2b8af",
+    "src/generate_paper_figures.py": "2043b510585512a4491c37c74816e797977a3aed20858bc984c2bb85a41d917c",
+    "scripts/smoke_test.py": "42e00bb2a248aa81bcae43c1d16d9c2da96f0be27fc29c71f754d16963516918",
+    "scripts/verify_env_lock.py": "7a50b5bd24b60a5146774a423251c48f44f8101782885087f4153dffa4a85b34",
+    "scripts/verify_cachefree_budgets.py": "9ac58c09d6a49e7d99368bcc0e437c8fe5a8939504802e435a061c3e85fa0130",
+    "tests/test_prompt_att_dcae.py": "a62d1d4d78e9fc6a0e289685114844508e2cdcd02df5b7d938d56c3d174fa531"
+  },
+  "shim_sha256": {
+    "shim/sklearn/__init__.py": "52c4cafb731e0963444a61eeeb41db50cfe7b1a9e9e4c6830d0de23972b30c28",
+    "shim/sklearn/linear_model.py": "1627aa4f412d8f7c37bae81c6ee9a543404c62805c931f1dcd02e4b09e4c0f2c",
+    "shim/sklearn/metrics.py": "e33175b7fdcba8be4ca88afea7671237bb22059454c7a72539f2586ac541134d",
+    "shim/sklearn/multiclass.py": "886222d132b9d3d5b35494087f485a23efd31aa9a24bd91b7aa42bea9627638b",
+    "shim/sklearn/preprocessing.py": "a6794d113e68f20d26001e609fab8b2944a90cd42f00f596b370601805cc6fd1"
   }
 }

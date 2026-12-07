@@ -62,7 +62,7 @@ def _corn_worker(args):
 
 
 if __name__ == '__main__':
-    root = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+    root = Path(__file__).resolve().parent.parent
     x_ct, y_list, _, _, masks, x_std, ps_std, pt_std = load_uci_dual_space(root / 'data/UciData.mat', budget=10)
 
     # 1. Run UCI B=0 in parallel (9 batches, ~50s!)

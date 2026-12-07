@@ -14,7 +14,7 @@ from train_corn_prompt_att_dcae import compute_unsupervised_spectral_bridge
 from test_cross_domain_att_dcae import DualLevelAttDCAE_Corn
 
 torch.set_num_threads(1)
-ROOT = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def run(args):

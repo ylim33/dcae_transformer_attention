@@ -26,7 +26,7 @@ def rbf_proto_ensemble_probs(X_tr, y_tr, X_te, C_lr=4.0, gamma=2.5):
 
 
 if __name__ == '__main__':
-    u = sio.loadmat(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper\data\UciData.mat')
+    u = sio.loadmat(r'.\data\UciData.mat')
     raw = list(u['data'][0])
     y = [a.ravel().astype(int) - 1 for a in u['label'][0]]
 

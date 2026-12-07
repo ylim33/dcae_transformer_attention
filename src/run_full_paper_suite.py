@@ -189,7 +189,7 @@ def evaluate_uci_budget_from_cache(
 
 
 def main():
-    root = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+    root = Path(__file__).resolve().parent.parent
     out_dir = root / 'results/paper_suite'
     out_dir.mkdir(parents=True, exist_ok=True)
     viz_data = {}

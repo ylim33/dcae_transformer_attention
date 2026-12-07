@@ -49,7 +49,7 @@ def _corn_worker(args):
 
 
 if __name__ == '__main__':
-    root = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+    root = Path(__file__).resolve().parent.parent
 
     # 1. Verify UCI across B = 0, 2, 5, 10
     uci_tasks = []

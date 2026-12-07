@@ -8,7 +8,7 @@ import scipy.io as sio
 import torch
 from sklearn.metrics import accuracy_score
 
-BACHELOR_DIR = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper\repos\ylim33_bachelor_da\ylim33-bachelor_thesis_domain_adaptation-bed6446\uci_training\dann_cdan_lc')
+BACHELOR_DIR = Path(r'.\repos\ylim33_bachelor_da\ylim33-bachelor_thesis_domain_adaptation-bed6446\uci_training\dann_cdan_lc')
 sys.path.insert(0, str(BACHELOR_DIR))
 
 from loaddataset import preprocess
@@ -16,7 +16,7 @@ from params import Config
 from train import train
 
 torch.set_num_threads(1)
-ROOT = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+ROOT = Path(__file__).resolve().parent.parent
 SEEDS = [0, 1, 2, 3, 4]
 
 

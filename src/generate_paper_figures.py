@@ -41,15 +41,13 @@ COLORS = {
 }
 
 
-def save_fig(fig, out_dir: Path, artifact_dir: Path, stem: str):
+def save_fig(fig, out_dir: Path, stem: str):
     out_dir.mkdir(parents=True, exist_ok=True)
     png_path = out_dir / f'{stem}.png'
     pdf_path = out_dir / f'{stem}.pdf'
     fig.savefig(png_path, bbox_inches='tight', dpi=300)
     fig.savefig(pdf_path, bbox_inches='tight')
     plt.close(fig)
-    if artifact_dir.exists():
-        shutil.copy2(png_path, artifact_dir / f'{stem}.png')
 
 
 def pca_2d(X: np.ndarray) -> np.ndarray:
@@ -63,7 +61,6 @@ def main():
     suite_dir = root / 'results/paper_suite'
     uda_dir = root / 'results/uda_baselines'
     fig_dir = root / 'figures'
-    artifact_dir = Path.home() / '.gemini/antigravity/brain/793ef6e6-3088-4348-ad95-3cd135a82b66'
 
     uci_abl = json.loads((suite_dir / 'uci_5seed_ablations.json').read_text(encoding='utf-8'))
     uci_bud = json.loads((suite_dir / 'uci_5seed_budgets.json').read_text(encoding='utf-8'))
@@ -134,7 +131,7 @@ def main():
     ax2.set_ylim(0, 96)
     ax2.set_title('(b) 5-Seed Mean Accuracy Comparison')
     fig.tight_layout()
-    save_fig(fig, fig_dir, artifact_dir, 'fig1_uci_batch_trajectory')
+    save_fig(fig, fig_dir, 'fig1_uci_batch_trajectory')
 
     # -----------------------------------------------------------------------
     # Figure 2: Corn NIR Cross-Instrument Calibration Transfer & Parity Plots
@@ -190,7 +187,7 @@ def main():
             sub_ax.legend(loc='lower right', fontsize=7.2)
         sub_ax.tick_params(labelsize=7.5)
 
-    save_fig(fig, fig_dir, artifact_dir, 'fig2_corn_instrument_transfer')
+    save_fig(fig, fig_dir, 'fig2_corn_instrument_transfer')
 
     # -----------------------------------------------------------------------
     # Figure 3: Calibration Sample Budget Curves (B = 0 -> Full on UCI & Corn)
@@ -250,7 +247,7 @@ def main():
     ax_b2.legend(loc='upper right', frameon=True, facecolor='white')
 
     fig.tight_layout()
-    save_fig(fig, fig_dir, artifact_dir, 'fig3_calibration_budget_curves')
+    save_fig(fig, fig_dir, 'fig3_calibration_budget_curves')
 
     # -----------------------------------------------------------------------
     # Figure 4: 5-Seed Ablation Study on UCI and Corn (B = 0)
@@ -302,7 +299,7 @@ def main():
     ax_a2.set_title('(b) Corn NIR Ablations & Inductive Check (B=0, 5 Seeds)')
 
     fig.tight_layout()
-    save_fig(fig, fig_dir, artifact_dir, 'fig4_ablation_study')
+    save_fig(fig, fig_dir, 'fig4_ablation_study')
 
     # -----------------------------------------------------------------------
     # Figure 5: Cross-Domain Attention Maps & Multi-Head Sensitivity Analysis
@@ -355,7 +352,7 @@ def main():
     ax_h3.legend(lines, [l.get_label() for l in lines], loc='lower right', fontsize=8)
 
     fig.tight_layout()
-    save_fig(fig, fig_dir, artifact_dir, 'fig5_attention_and_sensitivity')
+    save_fig(fig, fig_dir, 'fig5_attention_and_sensitivity')
 
     # -----------------------------------------------------------------------
     # Figure 6: Feature Subspace Alignment & Confusion Matrix (Batch 5 / Batch 6)
@@ -410,7 +407,7 @@ def main():
     plt.colorbar(im_cm, ax=ax_f3, fraction=0.046, pad=0.04)
 
     fig.tight_layout()
-    save_fig(fig, fig_dir, artifact_dir, 'fig6_feature_space_alignment')
+    save_fig(fig, fig_dir, 'fig6_feature_space_alignment')
 
     # Formal Paired Statistical Tests (5 Seeds)
     stat_tests = {}

@@ -28,7 +28,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.multiclass import OneVsRestClassifier
 
 torch.set_num_threads(1)
-ROOT = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+ROOT = Path(__file__).resolve().parent.parent
 SEEDS = [0, 1, 2, 3, 4]
 
 

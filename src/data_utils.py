@@ -1,13 +1,47 @@
-"""Self-contained dataset loading and protocol validation (zero external repo dependencies)."""
+"""Self-contained dataset loading, protocol validation, and runtime provenance helpers."""
 from __future__ import annotations
+import hashlib
+import platform
+import sys
 from pathlib import Path
 import numpy as np
-import torch
+import scipy
 from scipy.io import loadmat
 from scipy.spatial.distance import cdist
+import sklearn
 from sklearn.preprocessing import StandardScaler
+import torch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def sha256_file(path: Path | str) -> str:
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(65536), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def collect_run_metadata(extra_config: dict | None = None) -> dict:
+    """Capture runtime package versions, shim usage, and dataset SHA-256 hashes for any run."""
+    sk_file = getattr(sklearn, '__file__', '') or ''
+    meta = {
+        'python': sys.version.split()[0],
+        'platform': platform.platform(),
+        'torch': torch.__version__,
+        'numpy': np.__version__,
+        'scipy': scipy.__version__,
+        'sklearn_backend': 'bundled_shim' if 'shim' in Path(sk_file).parts else getattr(sklearn, '__version__', 'installed'),
+        'data_sha256': {
+            rel: sha256_file(REPO_ROOT / rel)
+            for rel in ('data/UciData.mat', 'data/cornData.mat', 'data/st_54d_features.csv')
+            if (REPO_ROOT / rel).exists()
+        },
+    }
+    if extra_config is not None:
+        meta['config'] = extra_config
+    return meta
 
 
 def as_tensor(value):

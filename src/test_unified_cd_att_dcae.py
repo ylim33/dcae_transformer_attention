@@ -26,7 +26,7 @@ from final_models import load_uci_dual_space, calibrate_multiscale_ct
 from train_corn_prompt_att_dcae import compute_unsupervised_spectral_bridge
 
 torch.set_num_threads(1)
-ROOT = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+ROOT = Path(__file__).resolve().parent.parent
 
 
 # ===========================================================================

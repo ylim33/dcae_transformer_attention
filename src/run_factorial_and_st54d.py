@@ -15,6 +15,7 @@ from sklearn.multiclass import OneVsRestClassifier
 import torch
 
 from cd_att_dcae import load_uci_ct, train_eval_uci_cd_att_dcae, _shrinkage_coral
+from data_utils import collect_run_metadata
 
 torch.set_num_threads(1)
 ROOT = Path(__file__).resolve().parent.parent
@@ -108,7 +109,12 @@ def _worker_uci_factorial(args):
 
 
 def main():
-    out = {'st54d_unseen_hardware': {}, 'uci_2x2_factorial': {}, 'statistical_tests': {}}
+    out = {
+        'run_metadata': collect_run_metadata({'seeds': SEEDS, 'epochs': 75, 'n_rounds': 3, 'n_heads': 4}),
+        'st54d_unseen_hardware': {},
+        'uci_2x2_factorial': {},
+        'statistical_tests': {},
+    }
 
     # 1. Genuine Unseen 3rd Hardware Dataset (ST-54D, <15s!)
     bx, by = load_st54d(ROOT / 'data/st_54d_features.csv')

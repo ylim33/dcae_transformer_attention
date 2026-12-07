@@ -120,7 +120,7 @@ def pilot_uci_progressive(data_path: Path, seed: int = 0):
 
 
 if __name__ == '__main__':
-    root = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+    root = Path(__file__).resolve().parent.parent
     which = sys.argv[1] if len(sys.argv) > 1 else 'both'
     if which in ('corn', 'both'):
         pilot_corn(root / 'data/cornData.mat', x_scaling='source-train', seed=0)

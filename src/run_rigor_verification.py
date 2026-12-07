@@ -20,6 +20,7 @@ from sklearn.multiclass import OneVsRestClassifier
 import torch
 
 from cd_att_dcae import load_uci_ct, train_eval_uci_cd_att_dcae, _shrinkage_coral
+from data_utils import collect_run_metadata
 
 torch.set_num_threads(1)
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,6 +73,7 @@ def _worker_s2(args):
         preds = inv_map[clf.predict(xt_c)]
     else:
         use_learned_attn = (variant == 'cd_att_dcae_frozen')
+        use_csls = variant in ('cd_att_dcae_frozen', 'fixed_cos_loo_csls_frozen')
         preds_c = train_eval_uci_cd_att_dcae(
             raw_s, ys_c, raw_t,
             seed=seed,
@@ -81,7 +83,7 @@ def _worker_s2(args):
             use_zgate=True,
             use_cross_attn=True,
             use_learned_attn=use_learned_attn,
-            use_csls=use_learned_attn,
+            use_csls=use_csls,
             use_proto=True,
             use_target_self_attn=True,
             use_gentle_bal=True,
@@ -117,7 +119,12 @@ def summarize_macro_micro(rows, batch_keys):
 
 def main():
     _, y_list, _, raw_u, _ = load_uci_ct(ROOT / 'data/UciData.mat', budget=10)
-    out = {'setting1_fair_ablation': {}, 'setting2_unseen_sequential': {}, 'statistical_tests': {}}
+    out = {
+        'run_metadata': collect_run_metadata({'seeds': SEEDS, 'epochs': 75, 'n_rounds': 3, 'n_heads': 4}),
+        'setting1_fair_ablation': {},
+        'setting2_unseen_sequential': {},
+        'statistical_tests': {},
+    }
 
     # 1. Strictly Fair Isolated Attention Ablation on Setting 1 (B1 -> B2..10)
     with ProcessPoolExecutor(max_workers=12) as pool:
@@ -166,7 +173,7 @@ def main():
         print(f"[S1 Fair t-test] Full 8-head vs Fair w/o Learned Attn (same 3 rounds): p = {p_fair_8:.6f}", flush=True)
 
         # 2. Independent Out-of-Sample Validation: UCI Setting 2 (Sequential B_{k-1} -> B_k, k=2..10, FROZEN!)
-        for v in ('raw_lr', 'coral_lr', 'fair_no_attn_frozen', 'cd_att_dcae_frozen'):
+        for v in ('raw_lr', 'coral_lr', 'fair_no_attn_frozen', 'fixed_cos_loo_csls_frozen', 'cd_att_dcae_frozen'):
             seeds_use = [0] if v in ('raw_lr', 'coral_lr') else SEEDS
             tasks = [(v, s, k + 1, raw_u[k - 1], y_list[k - 1], raw_u[k], y_list[k]) for s in seeds_use for k in range(1, 10)]
             rows = []
@@ -180,7 +187,7 @@ def main():
             out['setting2_unseen_sequential'][v] = summ
             bl = [round(summ['per_batch_accuracy'][str(b)] * 100, 1) for b in range(2, 11)]
             print(
-                f"[S2 {v:22s}] Macro={summ['macro_mean_accuracy']:.4%} ± {summ['macro_seed_sd']:.4%} | "
+                f"[S2 {v:26s}] Macro={summ['macro_mean_accuracy']:.4%} ± {summ['macro_seed_sd']:.4%} | "
                 f"Micro={summ['micro_mean_accuracy']:.4%} | B1->2..9->10={bl}",
                 flush=True,
             )
@@ -189,8 +196,14 @@ def main():
             out['setting2_unseen_sequential']['cd_att_dcae_frozen']['per_seed_macro_accuracy'],
             out['setting2_unseen_sequential']['fair_no_attn_frozen']['per_seed_macro_accuracy'],
         ).pvalue
+        p_s2_csls = stats.ttest_rel(
+            out['setting2_unseen_sequential']['cd_att_dcae_frozen']['per_seed_macro_accuracy'],
+            out['setting2_unseen_sequential']['fixed_cos_loo_csls_frozen']['per_seed_macro_accuracy'],
+        ).pvalue
         out['statistical_tests']['s2_frozen_ours_vs_fair_no_attn_p'] = float(p_s2_attn)
-        print(f"[S2 Unseen Sequential t-test] Frozen CD-AttDCAE vs Frozen Fair w/o Attn: p = {p_s2_attn:.6f}", flush=True)
+        out['statistical_tests']['s2_frozen_ours_vs_fixed_cos_loo_csls_p'] = float(p_s2_csls)
+        print(f"[S2 Unseen Sequential t-test] Frozen CD-AttDCAE vs Frozen Fair w/o Attn      : p = {p_s2_attn:.6f}", flush=True)
+        print(f"[S2 Unseen Sequential t-test] Frozen CD-AttDCAE vs Frozen Fixed-Cos+LOO+CSLS : p = {p_s2_csls:.6f}", flush=True)
 
     out_path = ROOT / 'results/paper_suite/rigor_verification.json'
     out_path.write_text(json.dumps(out, indent=2), encoding='utf-8')

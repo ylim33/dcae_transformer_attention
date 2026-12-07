@@ -63,7 +63,7 @@ def manifold_label_refinement(Z_tr, y_tr, Z_te, init_probs, k_nn=15, alpha=0.6, 
 
 
 if __name__ == '__main__':
-    x, y, _, _, _, _ = load_uci(Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper\data\UciData.mat'))
+    x, y, _, _, _, _ = load_uci(Path(r'.\data\UciData.mat'))
     xa = [np.arcsinh(v.numpy()) for v in x]
     xl2 = [v / (np.linalg.norm(v, axis=1, keepdims=True) + 1e-6) for v in xa]
 

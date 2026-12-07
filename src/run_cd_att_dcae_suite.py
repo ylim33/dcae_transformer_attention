@@ -9,7 +9,7 @@ import torch
 from sklearn.linear_model import Ridge
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 
-from data_utils import load_corn, corn_split
+from data_utils import collect_run_metadata, load_corn, corn_split
 from paired_dcae import get_or_train_uci_bundle, get_or_train_corn_bundle
 from prompt_att_dcae import manifold_graph_propagation
 from cd_att_dcae import (
@@ -294,6 +294,10 @@ def main():
 
     (out_dir / 'uci_5seed_ablations.json').write_text(json.dumps(uci_summary, indent=2), encoding='utf-8')
     (out_dir / 'uci_5seed_budgets.json').write_text(json.dumps(uci_budgets, indent=2), encoding='utf-8')
+    (out_dir / 'suite_run_metadata.json').write_text(
+        json.dumps(collect_run_metadata({'seeds': SEEDS, 'uci_epochs': 75, 'uci_rounds': 3}), indent=2),
+        encoding='utf-8',
+    )
     print("\n=== ALL 5-SEED PAPER SUITE RESULTS SAVED ===", flush=True)
 
 

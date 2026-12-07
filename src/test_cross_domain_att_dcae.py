@@ -389,7 +389,7 @@ def test_corn_dual_att(data_path: Path, use_attention: bool = True):
 
 
 if __name__ == '__main__':
-    root = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+    root = Path(__file__).resolve().parent.parent
     c_full, mat_f = test_corn_dual_att(root / 'data/cornData.mat', use_attention=True)
     c_noatt, _ = test_corn_dual_att(root / 'data/cornData.mat', use_attention=False)
     print(f"Corn Dual-Level Att B=0: Full={c_full:.4f} (per_dev={mat_f.mean(1).round(4).tolist()}) vs w/o-Attention={c_noatt:.4f}", flush=True)

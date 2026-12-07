@@ -11,7 +11,7 @@
 
 - **UCI 36-Month Gas Sensor Drift — Setting 1 (`B1 → B2..10`, `B = 0`, Default 4-Head)**:
   - Achieves **`81.42% ± 1.72%`** Macro-Batch Accuracy (**`76.97%`** Sample-Weighted Micro Accuracy, Macro-F1 `72.70%`), outperforming degenerated DCAE (`42.66%`, $p = 1.27 \times 10^{-6}$), paired DCAE-CL `B = 2` (`62.26%`, $p = 8.15 \times 10^{-4}$), CORAL (`64.85%`), and strong adversarial baselines `DANN` (`73.70%`, $p = 0.0074$), `DANNLC` (`74.79%`), `CDAN` (`77.90%`), and `CDANLC` (`79.19%`, $p = 0.0487$).
-  - 8-head achieves **`82.02% ± 0.78%`** Macro and **`77.24%`** Micro with 3.15× lower seed standard deviation than `Fixed-Cos + LOO + CSLS` (`±2.46%`), at 2× attention compute; **4-head is kept as the default configuration**.
+  - 8-head achieves **`82.02% ± 0.78%`** Macro and **`77.24%`** Micro with 3.15× lower seed standard deviation than `Fixed-Cos + LOO + CSLS` (`±2.46%`). On UCI ($d_{\text{latent}} = 96$), $d_{\text{head}} = d_{\text{latent}} / H$ keeps $Q/K$ linear projection parameters and inner dot-product multiplications ($H \cdot d_{\text{head}} = 96$) unchanged while 8-head doubles per-head `topk` CSLS and `softmax` reductions; **4-head is kept as the default configuration**.
 - **Module-Level 2×2 Ablation on UCI Setting 1 (Identical Source LOO Loss & 3 Rounds in All 4 Cells)**:
   - Note: Switching from the fixed-cosine kernel to the learned Multi-Head Attention module jointly activates learned $W_q, W_k$ projections, learnable temperature scaling, and the learned target self-attention graph; thus this comparison measures **module-level** rather than isolated $Q/K$-only effects.
   - On UCI Setting 1, the gain over the base 1-round Dual-View DCAE (`73.84%`) decomposes as:
@@ -23,7 +23,7 @@
   - **Honest Failure-Case Analysis (`B9 → B10`)**: Negative transfer occurs on `B9 → B10` (`30.73%` vs `Raw-LR 45.78%`, `CORAL 58.28%`), because Batch 9 (`N = 470`) is itself severely aged (30 months), causing noisy initial virtual standards to mis-align the large Batch 10 (`N = 3600`) manifold.
 - **Genuine Unseen 3rd Hardware Dataset — ST-54D (`data/st_54d_features.csv`, Zero Tuning)**:
   - Deterministic linear baselines reproduce bit-for-bit across environments (`Raw-LR = 85.61%`, `CORAL = 73.08%`, `SA-LR = 87.10%`).
-  - Neural 5-seed comparison shows consistent directional advantage of the learned 4-head attention module over `Fixed-Cos + LOO + CSLS` (`76.89% ± 1.48%` vs `74.19% ± 0.96%`, $p = 0.00118$ in locked env; `76.73%` vs `75.60%`, $p = 0.092$ in an independent audit environment due to minor cross-version PyTorch/BLAS CPU variance under $N_{\text{source}} = 30$).
+  - Neural 5-seed comparison shows consistent directional advantage of the learned 4-head attention module over `Fixed-Cos + LOO + CSLS` (`76.89% ± 1.48%` vs `74.19% ± 0.96%`, $p = 0.00118$ in the locked environment; an earlier evaluation under a non-locked software stack gave `76.73%` vs `75.60%`, $p = 0.092$, indicating software-stack sensitivity under $N_{\text{source}} = 30$ with class counts `air=6, alcohol=12, acetone=12`).
   - **Working Hypothesis for Boundary Condition**: Because `ST-54D` has only `N_source = 30` source samples (`< D = 54`), we hypothesize that small-sample overparameterization causes both deep autoencoders (`CD-AttDCAE`) and full-covariance alignment (`CORAL`) to underperform simple linear (`Raw-LR`) and low-rank (`SA-LR`) methods.
 - **Corn NIR Cross-Instrument Calibration Transfer Extension (`m5 → mp5, mp6`, 4-Fold CV, `B = 0`)**:
   - Uses a **Whitened Principal Subspace Bridge** (closed-form linear subspace autoencoder) + **Ridge + Cross-Domain Memory Attention fusion** (comparing Ridge+Attention fusion against Ridge alone, not isolated $Q/K$): **`0.2021 ± 0.0005`** (`source-train` transductive, $p = 6.73 \times 10^{-5}$), **`0.2086 ± 0.0008`** (strictly inductive, $p = 5.59 \times 10^{-5}$), and **`0.1974 ± 0.0005`** (`all-unlabelled`).
@@ -97,6 +97,8 @@
 ![Figure 2: Corn NIR Cross-Instrument Transfer & Parity Plots](../figures/fig2_corn_instrument_transfer.png)
 
 ### Table 6: Hybrid Semi-Supervised Budget Curves (Standalone Paired DCAE Bundled in `src/paired_dcae.py`)
+
+*Implementation & Optimization Note*: `src/paired_dcae.py` faithfully ports the `modern` training definition of `Yan & Zhang (2016)` (`maxiter=1000`, `gtol=1e-5` SciPy Conjugate-Gradient; typically terminating at the 1000-iteration cap with `converged=False`, recorded explicitly in `bundle['optimization_status']` and `fit_*.json`) and enforces SHA-256 `cache_fingerprint` validation so cache-free training reproduces every 5-seed entry below identically (`scripts/verify_cachefree_budgets.py`).
 
 | UCI Budget $B$ | Original DCAE-CL (%) | **CD-AttDCAE + DCAE-CL (%)** | Gain | Corn Budget $B$ | Original DCAE (RMSE) | **CD-AttDCAE + DCAE (RMSE)** |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

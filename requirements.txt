@@ -1,5 +1,7 @@
-torch>=2.0
-numpy>=1.24
-scipy>=1.11
-matplotlib>=3.8
-scikit-learn>=1.3  # optional: lightweight SciPy/NumPy shim is bundled in shim/sklearn
+# Compatible version ranges (for exact bit-reproducible environment, see requirements-lock.txt and ENVIRONMENT_LOCK.json)
+torch>=2.1,<3.0
+numpy>=1.26,<3.0
+scipy>=1.11,<2.0
+matplotlib>=3.8,<4.0
+# Note: scikit-learn is optional when PYTHONPATH includes `shim` (e.g., PYTHONPATH=shim:src on Linux/macOS
+# or $env:PYTHONPATH="shim;src" on Windows PowerShell), which activates the locked SciPy/NumPy implementation in shim/sklearn/.

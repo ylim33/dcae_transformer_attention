@@ -1,0 +1,7 @@
+# Exact locked versions matching ENVIRONMENT_LOCK.json
+# Note: scikit-learn is NOT required when running with PYTHONPATH=shim:src (or shim;src on Windows),
+# which uses the deterministic SciPy/NumPy implementation locked in shim/sklearn/.
+torch==2.15.0+cpu
+numpy==2.4.6
+scipy==1.17.1
+matplotlib==3.11.2

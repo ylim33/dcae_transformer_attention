@@ -224,7 +224,7 @@ def _worker(args):
 
 
 if __name__ == '__main__':
-    root = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+    root = Path(__file__).resolve().parent.parent
     x_dir, y_list, _, _, _ = load_uci_clifford_tuma(root / 'data/UciData.mat', budget=0)
     tasks = [(b + 1, x_dir[0], y_list[0], x_dir[b], y_list[b], b) for b in range(1, 10)]
     with ProcessPoolExecutor(max_workers=9) as pool:

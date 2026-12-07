@@ -13,7 +13,7 @@ from final_models import load_uci_dual_space, _shrinkage_coral, _sensor_block_co
 from test_cd_align_uci import ActiveCDAttDCAE_UCI
 
 torch.set_num_threads(1)
-ROOT = Path(r'C:\Users\yaolima\.gemini\antigravity\scratch\TransDCAE_Paper')
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def calibrate_parameter_free_zgate(Xs: np.ndarray, Xt: np.ndarray) -> tuple[np.ndarray, float, float]:

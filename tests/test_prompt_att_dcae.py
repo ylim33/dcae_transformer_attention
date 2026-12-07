@@ -1,4 +1,6 @@
 """Unit & defensive test suite for CD-AttDCAE (100% self-contained, zero hardcoded paths)."""
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 import numpy as np
@@ -14,8 +16,13 @@ from cd_att_dcae import (
     load_uci_ct,
     train_eval_uci_cd_att_dcae,
 )
+from data_utils import load_corn
+from paired_dcae import get_or_train_corn_bundle
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT / 'scripts') not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / 'scripts'))
+from verify_env_lock import verify_lock
 
 
 class CDAttDCAETests(unittest.TestCase):
@@ -89,6 +96,34 @@ class CDAttDCAETests(unittest.TestCase):
         self.assertEqual(x_ct[0].shape, (445, 128))
         np.testing.assert_allclose(np.linalg.norm(x_ct[0], axis=1), np.ones(445), atol=1e-4)
         self.assertEqual(len(masks), 9)
+
+    def test_paired_dcae_cache_fingerprint_invalidates_mismatched_query(self):
+        """Verify requesting a different seed or budget at the same .pt path retrains instead of returning stale cache."""
+        raw_c, targets_c, tr_idx = load_corn(REPO_ROOT / 'data/cornData.mat')
+        with tempfile.TemporaryDirectory() as tmpdir:
+            shared_ckpt = Path(tmpdir) / 'custom_bundle.pt'
+            _, b0 = get_or_train_corn_bundle(
+                shared_ckpt, raw_c, targets_c, tr_idx, budget=2, seed=0, fold=0, dev=1, steps=4, pretrain_steps=3
+            )
+            self.assertEqual(b0['metadata']['budget'], 2)
+            self.assertEqual(b0['metadata']['seed'], 0)
+            self.assertIn('optimization_status', b0)
+            self.assertIn('converged', b0['optimization_status']['dcae'])
+            self.assertLessEqual(b0['optimization_status']['dcae']['iterations'], 4)
+
+            # Querying the EXACT same file path with a different budget & seed MUST invalidate cache and retrain!
+            _, b1 = get_or_train_corn_bundle(
+                shared_ckpt, raw_c, targets_c, tr_idx, budget=4, seed=1, fold=0, dev=1, steps=4, pretrain_steps=3
+            )
+            self.assertEqual(b1['metadata']['budget'], 4)
+            self.assertEqual(b1['metadata']['seed'], 1)
+            self.assertNotEqual(b0['cache_fingerprint'], b1['cache_fingerprint'])
+            self.assertFalse(torch.allclose(b0['predictor_weight'], b1['predictor_weight']))
+
+    def test_environment_lock_checksums_read_only(self):
+        """Verify read-only SHA-256 lock file checker validates all tracked datasets, core scripts, and shims."""
+        ok, errors = verify_lock(REPO_ROOT / 'ENVIRONMENT_LOCK.json', strict_versions=False)
+        self.assertTrue(ok, f"ENVIRONMENT_LOCK.json mismatch: {errors}")
 
 
 if __name__ == '__main__':

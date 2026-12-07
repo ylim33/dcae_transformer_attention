@@ -1,7 +1,7 @@
 {
   "arguments": {
-    "data": "C:\\Users\\yaolima\\.gemini\\antigravity\\scratch\\TransDCAE_Paper\\repos\\ylim33_dcae\\ylim33-dcae_autoencoder_implementation-5ca49f9\\data\\cornData.mat",
-    "output": "C:\\Users\\yaolima\\.gemini\\antigravity\\scratch\\TransDCAE_Paper\\results\\baseline_corn_dcae_b4_srctrain",
+    "data": "data/cornData.mat",
+    "output": "results/baseline_corn_dcae_b4_srctrain",
     "seeds": [
       0,
       1,

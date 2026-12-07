@@ -1,7 +1,7 @@
 {
   "arguments": {
-    "data": "C:\\Users\\yaolima\\.gemini\\antigravity\\scratch\\TransDCAE_Paper\\repos\\ylim33_dcae\\ylim33-dcae_autoencoder_implementation-5ca49f9\\data\\UciData.mat",
-    "output": "C:\\Users\\yaolima\\.gemini\\antigravity\\scratch\\TransDCAE_Paper\\results\\baseline_uci_dcae_cl_b10",
+    "data": "data/UciData.mat",
+    "output": "results/baseline_uci_dcae_cl_b10",
     "seeds": [
       0,
       1,
